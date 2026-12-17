@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AR GeoBoard 3D - Bangun Datar</title>
+<style>
+:root{--ink:#172b4d;--blue:#2563eb;--cyan:#38bdf8;--bg:#eef5ff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#eaf3ff,#f7f9ff)}
+header{padding:23px 16px;text-align:center;color:white;background:linear-gradient(120deg,#142d55,#2563eb)}
+header h1{margin:0;font-size:clamp(24px,5vw,36px)}header p{margin:7px 0 0;opacity:.9}
+main{max-width:1150px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,.8fr);gap:16px}
+.panel{background:#fff;border:1px solid #dce8f7;border-radius:18px;padding:16px;box-shadow:0 8px 28px #18365b12}
+h2{font-size:18px;margin:0 0 12px}.viewer{height:440px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#eaf7ff,#b9d5f3 75%);position:relative}
+#scene{width:100%;height:100%;display:block}.tag{position:absolute;top:12px;left:12px;padding:7px 10px;background:#142d55dd;color:white;border-radius:9px;font-size:12px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}select,button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:650}
+select{background:#edf3fb;color:#183153;flex:1;min-width:145px}button{background:var(--blue);color:white;cursor:pointer}button.alt{background:#e6f0ff;color:#194578}
+#shapeName{font-size:25px;font-weight:800;color:#1e60b5}#desc{line-height:1.55;color:#4b5d75}
+ul{padding-left:20px;line-height:1.6;margin:8px 0}.formula{background:#eef6ff;padding:12px;border-left:4px solid #3286df;border-radius:9px;line-height:1.8}
+.tip{font-size:12px;color:#64748b;line-height:1.5}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:#53657d}
+footer{text-align:center;padding:16px;color:#718096;font-size:12px}
+@media(max-width:780px){main{grid-template-columns:1fr}.viewer{height:350px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><h1>AR GeoBoard 3D</h1><p>Jelajahi bangun datar dengan pengalaman belajar interaktif</p></header>
+<main>
+<section class="panel">
+<h2>🌐 Papan Geometri 3D</h2>
+<div class="viewer"><canvas id="scene"></canvas><div class="tag">MODE 3D • Putar dengan sentuhan / mouse</div></div>
+<div class="controls">
+<select id="shape">
+<option value="square">Persegi</option><option value="rectangle">Persegi panjang</option>
+<option value="triangle">Segitiga</option><option value="parallelogram">Jajar genjang</option>
+<option value="trapezoid">Trapesium</option><option value="rhombus">Belah ketupat</option>
+<option value="kite">Layang-layang</option>
+</select>
+<button id="show">Tampilkan bentuk</button><button class="alt" id="spin">Putar otomatis: OFF</button>
+<button class="alt" id="reset">Atur ulang</button>
+</div>
+<div class="legend"><span>🟠 Titik sudut</span><span>🔵 Sisi bangun</span><span>Gunakan mouse/jari untuk memutar tampilan</span></div>
+<p class="tip">Model 3D ini menampilkan bangun datar sebagai bidang tipis yang diekstrusi agar bentuknya mudah diamati dari berbagai sudut. Ini adalah prototipe 3D berbasis web, belum merupakan AR marker-tracking.</p>
+</section>
+<aside class="panel">
+<h2>📘 Materi Pembelajaran</h2><div id="shapeName">Persegi</div><p id="desc"></p>
+<h3>Ciri-ciri</h3><ul id="features"></ul>
+<h3>Rumus</h3><div class="formula" id="formula"></div>
+<h3>Aktivitas siswa</h3><p class="tip">Pilih salah satu bangun datar. Amati jumlah sisi dan titik sudutnya. Putar model 3D, lalu sebutkan ciri-cirinya dan jelaskan rumus luas serta kelilingnya.</p>
+</aside>
+</main>
+<footer>Media pembelajaran matematika • AR GeoBoard 3D</footer>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const data={
+square:{name:'Persegi',desc:'Bangun datar dengan empat sisi sama panjang dan empat sudut siku-siku.',f:['Memiliki 4 sisi sama panjang.','Memiliki 4 titik sudut.','Semua sudutnya 90°.','Diagonal sama panjang dan saling tegak lurus.'],r:'Keliling = 4 × sisi<br>Luas = sisi × sisi',p:[[-2,-2],[2,-2],[2,2],[-2,2]]},
+rectangle:{name:'Persegi panjang',desc:'Segi empat dengan dua pasang sisi berhadapan sama panjang dan empat sudut siku-siku.',f:['Memiliki 4 sisi dan 4 titik sudut.','Sisi berhadapan sama panjang dan sejajar.','Semua sudutnya 90°.','Diagonal sama panjang.'],r:'Keliling = 2 × (panjang + lebar)<br>Luas = panjang × lebar',p:[[-3,-1.7],[3,-1.7],[3,1.7],[-3,1.7]]},
+triangle:{name:'Segitiga',desc:'Bangun datar yang dibatasi tiga sisi dan memiliki tiga titik sudut.',f:['Memiliki 3 sisi.','Memiliki 3 titik sudut.','Jumlah sudut dalam 180°.','Dapat berupa sama sisi, sama kaki, atau sembarang.'],r:'Keliling = a + b + c<br>Luas = ½ × alas × tinggi',p:[[-2.5,-2],[2.5,-2],[0,2.4]]},
+parallelogram:{name:'Jajar genjang',desc:'Bangun segi empat yang memiliki dua pasang sisi berhadapan sejajar.',f:['Memiliki 4 sisi dan 4 titik sudut.','Sisi berhadapan sejajar dan sama panjang.','Sudut berhadapan sama besar.','Diagonal saling membagi dua.'],r:'Keliling = 2 × (alas + sisi miring)<br>Luas = alas × tinggi',p:[[-2.3,-1.8],[2.7,-1.8],[1.8,1.8],[-3.2,1.8]]},
+trapezoid:{name:'Trapesium',desc:'Bangun segi empat yang memiliki sepasang sisi berhadapan sejajar.',f:['Memiliki 4 sisi dan 4 titik sudut.','Memiliki sepasang sisi sejajar.','Tinggi adalah jarak tegak lurus antara sisi sejajar.','Jenisnya antara lain siku-siku, sama kaki, dan sembarang.'],r:'Keliling = jumlah keempat sisi<br>Luas = ½ × (a + b) × tinggi',p:[[-2.8,-1.8],[2.8,-1.8],[1.8,1.8],[-1.8,1.8]]},
+rhombus:{name:'Belah ketupat',desc:'Bangun segi empat dengan empat sisi sama panjang.',f:['Memiliki 4 sisi sama panjang.','Sisi berhadapan sejajar.','Diagonal saling tegak lurus.','Sudut berhadapan sama besar.'],r:'Keliling = 4 × sisi<br>Luas = ½ × diagonal 1 × diagonal 2',p:[[0,2.6],[2.5,0],[0,-2.6],[-2.5,0]]},
+kite:{name:'Layang-layang',desc:'Bangun segi empat dengan dua pasang sisi berdekatan sama panjang.',f:['Memiliki 4 sisi dan 4 titik sudut.','Dua pasang sisi berdekatan sama panjang.','Diagonal saling tegak lurus.','Sepasang sudut berhadapan sama besar.'],r:'Keliling = 2 × (sisi pendek + sisi panjang)<br>Luas = ½ × diagonal 1 × diagonal 2',p:[[0,2.7],[2,-.2],[0,-2.5],[-2,-.2]]}
+};
+const canvas=document.querySelector('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.setClearColor(0x000000,0);
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,5,9);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7187a6,2));
+const light=new THREE.DirectionalLight(0xffffff,2.5);light.position.set(4,8,5);light.castShadow=true;scene.add(light);
+const grid=new THREE.GridHelper(12,12,0x7e9dbd,0xb6cbe0);grid.position.y=-.12;scene.add(grid);
+const group=new THREE.Group();scene.add(group);
+let auto=false;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function makeShape(key){
+ while(group.children.length) {const o=group.children.pop();o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}}
+ const d=data[key],shape=new THREE.Shape();shape.moveTo(...d.p[0]);d.p.slice(1).forEach(p=>shape.lineTo(...p));shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:.22,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.06});
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x36a4ef,metalness:.18,roughness:.32,side:THREE.DoubleSide}));mesh.position.z=-.11;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+ const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x123d75,linewidth:2}));edge.position.copy(mesh.position);group.add(edge);
+ d.p.forEach(([x,y],i)=>{const dot=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),new THREE.MeshStandardMaterial({color:0xffa928,metalness:.1,roughness:.3}));dot.position.set(x,y,.2);group.add(dot);
+ const sprite=makeLabel(String(i+1));sprite.position.set(x+.16,y+.18,.25);group.add(sprite);});
+ document.querySelector('#shapeName').textContent=d.name;document.querySelector('#desc').textContent=d.desc;
+ document.querySelector('#features').innerHTML=d.f.map(x=>'<li>'+x+'</li>').join('');document.querySelector('#formula').innerHTML=d.r;
+ group.rotation.set(0,0,0);controls.reset();camera.position.set(0,5,9);controls.target.set(0,0,0);
+}
+function makeLabel(text){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#17365f';x.font='bold 58px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,64,64);const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(.38,.38,.1);return s;}
+document.querySelector('#show').onclick=()=>makeShape(document.querySelector('#shape').value);
+document.querySelector('#reset').onclick=()=>{makeShape(document.querySelector('#shape').value);};
+document.querySelector('#spin').onclick=()=>{auto=!auto;document.querySelector('#spin').textContent='Putar otomatis: '+(auto?'ON':'OFF');};
+function animate(){requestAnimationFrame(animate);if(auto)group.rotation.y+=.008;controls.update();renderer.render(scene,camera);}
+window.addEventListener('resize',resize);makeShape('square');resize();animate();
+</script>
+</body></html>
